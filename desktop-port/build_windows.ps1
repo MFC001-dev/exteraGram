@@ -92,6 +92,16 @@ win:
     }
     $prepareSource = $prepareSource.Replace($dav1dApplyCommand, $dav1dMsvcFix.TrimEnd())
 
+    # The pinned upstream prepare script clones dav1d from Videolan's GitLab host.
+    # Use Videolan's read-only GitHub mirror instead; it carries the same 1.5.4 tag and
+    # avoids an unbounded wait on that external Git host during the dependency stage.
+    $dav1dCloneCommand = '    git clone -b 1.5.4 https://code.videolan.org/videolan/dav1d.git'
+    $dav1dMirrorCloneCommand = '    git clone --depth 1 --single-branch -b 1.5.4 https://github.com/videolan/dav1d.git'
+    if (-not $prepareSource.Contains($dav1dCloneCommand)) {
+        throw "Pinned upstream dav1d clone command was not found; review the Windows build source mirror override."
+    }
+    $prepareSource = $prepareSource.Replace($dav1dCloneCommand, $dav1dMirrorCloneCommand)
+
     [System.IO.File]::WriteAllText(
         $preparePython,
         $prepareSource,

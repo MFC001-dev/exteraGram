@@ -39,7 +39,7 @@ jobs:
             desktop-port/.work/Libraries
             desktop-port/.work/ThirdParty
             desktop-port/.work/cache_keys
-          key: tdesktop-win-x64-b6595496-${{ hashFiles('desktop-port/patches/*.patch') }}
+          key: tdesktop-win-x64-b6595496-${{ github.run_id }}-${{ hashFiles('desktop-port/patches/*.patch') }}
           restore-keys: |
             tdesktop-win-x64-b6595496-
 
@@ -100,7 +100,7 @@ jobs:
             desktop-port/.work/Libraries
             desktop-port/.work/ThirdParty
             desktop-port/.work/cache_keys
-          key: tdesktop-win-x64-b6595496-${{ hashFiles('desktop-port/patches/*.patch') }}
+          key: tdesktop-win-x64-b6595496-${{ github.run_id }}-${{ hashFiles('desktop-port/patches/*.patch') }}
 
       - name: Keep ZIP available as a workflow artifact
         uses: actions/upload-artifact@v4

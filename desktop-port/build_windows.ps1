@@ -101,6 +101,19 @@ win:
     try {
         $jomShimDirectory = Join-Path (Split-Path -Parent $worktree) "jom-shim"
         New-Item -ItemType Directory -Path $jomShimDirectory -Force | Out-Null
+        $jomArchive = Join-Path $jomShimDirectory "jom_1_1_3.zip"
+        Invoke-WebRequest -UseBasicParsing `
+            -Uri "https://master.qt.io/official_releases/jom/jom_1_1_3.zip" `
+            -OutFile $jomArchive
+        Expand-Archive -Path $jomArchive -DestinationPath $jomShimDirectory -Force
+        Remove-Item $jomArchive -Force
+        $jomExecutable = Get-ChildItem $jomShimDirectory -Filter "jom.exe" -File -Recurse |
+            Select-Object -First 1
+        if (-not $jomExecutable) {
+            throw "Qt Jom download did not contain jom.exe."
+        }
+        $jomExecutableDirectory = Split-Path -Parent $jomExecutable.FullName
+
         $jomShim = @'
 @echo off
 setlocal EnableDelayedExpansion
@@ -121,7 +134,7 @@ nmake !jom_args!
 exit /b !errorlevel!
 '@
         Set-Content -Path (Join-Path $jomShimDirectory "jom.cmd") -Value $jomShim -Encoding ASCII
-        $env:PATH = "$jomShimDirectory;$env:PATH"
+        $env:PATH = "$jomExecutableDirectory;$jomShimDirectory;$env:PATH"
 
         $dependencyLog = Join-Path $worktree "windows-dependency-preparation.log"
         & .\Telegram\build\prepare\win.bat 2>&1 | Tee-Object -FilePath $dependencyLog
@@ -152,7 +165,8 @@ exit /b !errorlevel!
         try {
             & .\configure.bat x64 -D "TDESKTOP_API_ID=$apiId" -D "TDESKTOP_API_HASH=$apiHash" -D DESKTOP_APP_DISABLE_AUTOUPDATE=ON
             if ($LASTEXITCODE -ne 0) { throw "CMake configuration failed." }
-            & cmake --build ..\out --config Release --target Telegram
+            $buildParallelism = [Math]::Max(2, [Environment]::ProcessorCount)
+            & cmake --build ..\out --config Release --target Telegram --parallel $buildParallelism
             if ($LASTEXITCODE -ne 0) { throw "Telegram Desktop build failed." }
         } finally {
             Pop-Location
